@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ROTS Class Designer</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: sans-serif; background: #f8f9fa; color: #202122; padding: 1.5rem; }
+.rcd-wrap { max-width: 700px; margin: 0 auto; background: #fff; border: 1px solid #c8ccd1; border-radius: 8px; padding: 1.5rem; }
+.rcd-title-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.rcd-title { font-size: 22px; font-weight: 500; }
+.rcd-reset { font-size: 12px; padding: 5px 14px; border: 1px solid #a2a9b1; border-radius: 4px; background: #f8f9fa; color: #202122; cursor: pointer; }
+.rcd-reset:hover { background: #eaecf0; }
+.rcd-sub { font-size: 13px; color: #555; line-height: 1.5; margin-bottom: 1.5rem; }
+.rcd-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #777; margin: 1.25rem 0 8px; font-weight: 500; }
+.rcd-faction-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; }
+.rcd-faction-tag { font-size: 11px; color: #777; min-width: 150px; }
+.rcd-race-btn { font-size: 12px; padding: 4px 10px; border: 1px solid #a2a9b1; border-radius: 4px; background: #fff; color: #202122; cursor: pointer; }
+.rcd-race-btn:hover { background: #f8f9fa; }
+.rcd-race-btn.active { background: #eaf3fb; border-color: #3366cc; font-weight: 500; }
+.rcd-race-note { font-size: 12px; color: #666; font-style: italic; min-height: 20px; margin-top: 4px; }
+.rcd-pts-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+.rcd-pts-label { font-size: 13px; color: #555; }
+.rcd-pts-num { font-size: 28px; font-weight: 500; color: #202122; }
+.rcd-pts-num.over { color: #c0392b; }
+.rcd-bar-track { height: 5px; background: #eaecf0; border-radius: 3px; border: 1px solid #c8ccd1; overflow: hidden; margin-bottom: 1.25rem; }
+.rcd-bar-fill { height: 100%; border-radius: 3px; width: 0%; background: #aaa; transition: width 0.15s, background 0.15s; }
+.rcd-class-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 1.25rem; }
+.rcd-class-card { background: #fff; border: 1px solid #c8ccd1; border-radius: 6px; padding: 14px; }
+.rcd-class-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+.rcd-class-name { font-size: 12px; font-weight: 500; color: #555; text-transform: uppercase; letter-spacing: 0.05em; }
+.rcd-lvl-wrap { text-align: right; }
+.rcd-lvl { font-size: 30px; font-weight: 500; line-height: 1; }
+.rcd-lvl-sub { font-size: 11px; color: #777; margin-top: 2px; }
+.rcd-ctrl-row { display: flex; align-items: center; gap: 8px; }
+.rcd-ctrl-btn { width: 28px; height: 28px; border: 1px solid #a2a9b1; border-radius: 4px; background: #f8f9fa; color: #202122; font-size: 16px; cursor: pointer; flex-shrink: 0; }
+.rcd-ctrl-btn:hover { background: #eaecf0; }
+.rcd-pts-inp { flex: 1; height: 28px; text-align: center; font-size: 13px; border: 1px solid #a2a9b1; border-radius: 4px; background: #fff; color: #202122; min-width: 0; }
+.rcd-slider { width: 100%; margin-top: 10px; cursor: pointer; }
+.rcd-results-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; background: #f8f9fa; border: 1px solid #c8ccd1; border-radius: 6px; padding: 14px; margin-bottom: 8px; }
+.rcd-res-item { text-align: center; }
+.rcd-res-name { font-size: 11px; color: #555; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+.rcd-res-val { font-size: 24px; font-weight: 500; }
+.rcd-warn { font-size: 12px; color: #c0392b; text-align: center; margin-bottom: 8px; display: none; }
+.rcd-presets-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.rcd-preset-card { background: #fff; border: 1px solid #c8ccd1; border-radius: 6px; padding: 10px 12px; cursor: pointer; }
+.rcd-preset-card:hover { background: #f8f9fa; border-color: #a2a9b1; }
+.rcd-preset-name { font-size: 13px; font-weight: 500; color: #202122; }
+.rcd-preset-desc { font-size: 11px; color: #555; margin-top: 2px; }
+.rcd-preset-pts { font-size: 11px; color: #777; margin-top: 4px; font-family: monospace; }
+.rcd-footer { font-size: 11px; color: #999; text-align: center; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid #eaecf0; }
+.rcd-footer a { color: #3366cc; text-decoration: none; }
+.rcd-footer a:hover { text-decoration: underline; }
+@media (max-width: 480px) {
+    .rcd-class-grid { grid-template-columns: 1fr; }
+    .rcd-presets-grid { grid-template-columns: 1fr; }
+    .rcd-results-bar { grid-template-columns: repeat(2, 1fr); }
+    .rcd-faction-tag { min-width: 100%; }
+}
+</style>
+</head>
+<body>
+<div class="rcd-wrap">
+    <div class="rcd-title-row">
+        <div class="rcd-title">ROTS Class Designer</div>
+        <button class="rcd-reset" onclick="resetAll()">Reset</button>
+    </div>
+    <div class="rcd-sub">Distribute 150 points across the four class paths. Points follow diminishing returns — spreading gives more total levels than going all-in on one path. Maximum level per class is 36. Select your race first as some races have modifiers that affect your effective class levels.</div>
+
+    <div class="rcd-label">Race</div>
+    <div id="rcd-race-container"></div>
+    <div class="rcd-race-note" id="rcd-race-note"></div>
+
+    <div class="rcd-label">Points remaining</div>
+    <div class="rcd-pts-row">
+        <span class="rcd-pts-label">Total: 150</span>
+        <span class="rcd-pts-num" id="rcd-pts">150</span>
+    </div>
+    <div class="rcd-bar-track"><div class="rcd-bar-fill" id="rcd-bar-fill"></div></div>
+
+    <div class="rcd-label">Class allocation</div>
+    <div class="rcd-class-grid" id="rcd-class-grid"></div>
+
+    <div class="rcd-label">Effective class levels at level 30</div>
+    <div class="rcd-results-bar" id="rcd-results-bar"></div>
+    <div class="rcd-warn" id="rcd-warn"></div>
+
+    <div class="rcd-label">Recommended builds — click to load</div>
+    <div class="rcd-presets-grid" id="rcd-presets-grid"></div>
+
+    <div class="rcd-footer">
+        Part of the <a href="https://rots.miraheze.org">Return of the Shadow Wiki</a> &mdash;
+        Connect at <strong>rotsmud.org port 3791</strong> &mdash;
+        <a href="https://discord.gg/KwEYs73TsF">Discord</a>
+    </div>
+</div>
+
+<script>
+var TOTAL = 150;
+var CLS = [
+    { key: 'war', name: 'Warrior', color: '#B85C1A' },
+    { key: 'ran', name: 'Ranger',  color: '#2E7D4F' },
+    { key: 'mys', name: 'Mystic',  color: '#5B4BB5' },
+    { key: 'mag', name: 'Mage',    color: '#1A6EA8' }
+];
+var RACES = [
+    { name: 'Human',      faction: 'Free Peoples',          note: '',                                                                          mods: {} },
+    { name: 'Wood Elf',   faction: 'Free Peoples',          note: '',                                                                          mods: {} },
+    { name: 'Hobbit',     faction: 'Free Peoples',          note: '',                                                                          mods: {} },
+    { name: 'Dwarf',      faction: 'Free Peoples',          note: '',                                                                          mods: {} },
+    { name: 'Beorning',   faction: 'Free Peoples',          note: '',                                                                          mods: {} },
+    { name: 'Uruk-Hai',   faction: 'Forces of Dol Guldur',  note: 'Uruk-Hai receive a flat -3 deduction to their effective Mage level.',       mods: { magFlat: -3 } },
+    { name: 'Common Orc', faction: 'Forces of Dol Guldur',  note: 'Common Orcs can only utilize two thirds of their real class level values.', mods: { orc: true } },
+    { name: 'Olog-Hai',   faction: 'Forces of Dol Guldur',  note: '',                                                                          mods: {} },
+    { name: 'Uruk-Lhuth', faction: 'Servants of Magus',     note: '',                                                                          mods: {} },
+    { name: 'Haradrim',   faction: 'Servants of Magus',     note: '',                                                                          mods: {} }
+];
+var PRESETS = [
+    { name: 'Pure Warrior',   desc: 'Maximum melee power',        pts: [150, 0,   0,   0]   },
+    { name: 'Pure Ranger',    desc: 'Full stealth and archery',    pts: [0,   150, 0,   0]   },
+    { name: 'Pure Mystic',    desc: 'Full spirit powers',          pts: [0,   0,   150, 0]   },
+    { name: 'Pure Mage',      desc: 'Maximum spellpower',          pts: [0,   0,   0,   150] },
+    { name: 'Warrior/Ranger', desc: 'Fighter with scout skills',   pts: [75,  75,  0,   0]   },
+    { name: 'Warrior/Mystic', desc: 'Fighter with spirit powers',  pts: [75,  0,   75,  0]   },
+    { name: 'Battle Mage',    desc: 'Mage with warrior backup',    pts: [60,  0,   0,   90]  },
+    { name: 'Balanced',       desc: 'Even spread across all four', pts: [38,  38,  37,  37]  }
+];
+
+var pts = [0, 0, 0, 0];
+var raceIdx = 0;
+
+function calcLevel(p, key) {
+    if (p <= 0) return 0;
+    var raw = Math.round(2.934 * Math.sqrt(p) + 0.066);
+    var m = RACES[raceIdx].mods;
+    if (m.orc) raw = Math.floor(raw * 2 / 3);
+    if (key === 'mag' && m.magFlat) raw = Math.max(0, raw + m.magFlat);
+    return raw;
+}
+
+function used() { return pts.reduce(function(a,b){ return a+b; }, 0); }
+
+function setPts(i, v) {
+    pts[i] = Math.max(0, Math.min(150, parseInt(v) || 0));
+    render();
+}
+
+function resetAll() {
+    pts = [0, 0, 0, 0];
+    render();
+}
+
+function render() {
+    var rem = TOTAL - used();
+    var ptsEl = document.getElementById('rcd-pts');
+    ptsEl.textContent = rem;
+    ptsEl.className = 'rcd-pts-num' + (rem < 0 ? ' over' : '');
+
+    var fill = document.getElementById('rcd-bar-fill');
+    fill.style.width = Math.min(100, (used()/TOTAL)*100) + '%';
+    fill.style.background = rem < 0 ? '#c0392b' : rem === 0 ? '#2E7D4F' : '#aaa';
+
+    CLS.forEach(function(c, i) {
+        var inp = document.getElementById('rcd-inp-' + c.key);
+        if (inp) inp.value = pts[i];
+        var sl = document.getElementById('rcd-sl-' + c.key);
+        if (sl) sl.value = pts[i];
+        var lvl = document.getElementById('rcd-lvl-' + c.key);
+        if (lvl) lvl.textContent = calcLevel(pts[i], c.key);
+        var rlvl = document.getElementById('rcd-rlvl-' + c.key);
+        if (rlvl) rlvl.textContent = calcLevel(pts[i], c.key);
+    });
+
+    var warn = document.getElementById('rcd-warn');
+    if (rem < 0) { warn.style.display = 'block'; warn.textContent = 'Over budget by ' + Math.abs(rem) + ' points — reduce allocations.'; }
+    else { warn.style.display = 'none'; }
+
+    var note = document.getElementById('rcd-race-note');
+    if (note) note.textContent = RACES[raceIdx].note;
+}
+
+function buildRaceRows() {
+    var container = document.getElementById('rcd-race-container');
+    container.innerHTML = '';
+    var factions = [];
+    RACES.forEach(function(r) { if (factions.indexOf(r.faction) === -1) factions.push(r.faction); });
+    factions.forEach(function(f) {
+        var row = document.createElement('div');
+        row.className = 'rcd-faction-row';
+        var tag = document.createElement('span');
+        tag.className = 'rcd-faction-tag';
+        tag.textContent = f;
+        row.appendChild(tag);
+        RACES.forEach(function(r, i) {
+            if (r.faction !== f) return;
+            var btn = document.createElement('button');
+            btn.className = 'rcd-race-btn' + (i === raceIdx ? ' active' : '');
+            btn.textContent = r.name;
+            btn.onclick = (function(idx) { return function() { raceIdx = idx; buildRaceRows(); render(); }; })(i);
+            row.appendChild(btn);
+        });
+        container.appendChild(row);
+    });
+}
+
+function buildClassCards() {
+    var grid = document.getElementById('rcd-class-grid');
+    grid.innerHTML = '';
+    CLS.forEach(function(c, i) {
+        var card = document.createElement('div');
+        card.className = 'rcd-class-card';
+        var head = document.createElement('div');
+        head.className = 'rcd-class-head';
+        var nameEl = document.createElement('div');
+        nameEl.className = 'rcd-class-name';
+        nameEl.textContent = c.name;
+        var lvlWrap = document.createElement('div');
+        lvlWrap.className = 'rcd-lvl-wrap';
+        var lvlEl = document.createElement('div');
+        lvlEl.className = 'rcd-lvl';
+        lvlEl.id = 'rcd-lvl-' + c.key;
+        lvlEl.style.color = c.color;
+        lvlEl.textContent = '0';
+        var lvlSub = document.createElement('div');
+        lvlSub.className = 'rcd-lvl-sub';
+        lvlSub.textContent = 'level';
+        lvlWrap.appendChild(lvlEl);
+        lvlWrap.appendChild(lvlSub);
+        head.appendChild(nameEl);
+        head.appendChild(lvlWrap);
+        card.appendChild(head);
+        var ctrlRow = document.createElement('div');
+        ctrlRow.className = 'rcd-ctrl-row';
+        var btnMinus = document.createElement('button');
+        btnMinus.className = 'rcd-ctrl-btn';
+        btnMinus.textContent = '−';
+        btnMinus.onclick = (function(idx) { return function() { setPts(idx, pts[idx]-5); }; })(i);
+        var inp = document.createElement('input');
+        inp.type = 'number';
+        inp.className = 'rcd-pts-inp';
+        inp.id = 'rcd-inp-' + c.key;
+        inp.value = 0; inp.min = 0; inp.max = 150;
+        inp.oninput = (function(idx) { return function() { setPts(idx, this.value); }; })(i);
+        inp.onchange = inp.oninput;
+        var btnPlus = document.createElement('button');
+        btnPlus.className = 'rcd-ctrl-btn';
+        btnPlus.textContent = '+';
+        btnPlus.onclick = (function(idx) { return function() { setPts(idx, pts[idx]+5); }; })(i);
+        ctrlRow.appendChild(btnMinus);
+        ctrlRow.appendChild(inp);
+        ctrlRow.appendChild(btnPlus);
+        card.appendChild(ctrlRow);
+        var slider = document.createElement('input');
+        slider.type = 'range';
+        slider.className = 'rcd-slider';
+        slider.id = 'rcd-sl-' + c.key;
+        slider.min = 0; slider.max = 150; slider.step = 1; slider.value = 0;
+        slider.oninput = (function(idx) { return function() { setPts(idx, this.value); }; })(i);
+        card.appendChild(slider);
+        grid.appendChild(card);
+    });
+}
+
+function buildResults() {
+    var bar = document.getElementById('rcd-results-bar');
+    bar.innerHTML = '';
+    CLS.forEach(function(c) {
+        var item = document.createElement('div');
+        item.className = 'rcd-res-item';
+        var name = document.createElement('div');
+        name.className = 'rcd-res-name';
+        name.textContent = c.name;
+        var val = document.createElement('div');
+        val.className = 'rcd-res-val';
+        val.id = 'rcd-rlvl-' + c.key;
+        val.style.color = c.color;
+        val.textContent = '0';
+        item.appendChild(name);
+        item.appendChild(val);
+        bar.appendChild(item);
+    });
+}
+
+function buildPresets() {
+    var grid = document.getElementById('rcd-presets-grid');
+    grid.innerHTML = '';
+    PRESETS.forEach(function(b) {
+        var card = document.createElement('div');
+        card.className = 'rcd-preset-card';
+        var ptsStr = b.pts.map(function(p,i){ return p>0 ? CLS[i].name.slice(0,3)+' '+p : null; }).filter(Boolean).join(' / ');
+        var nameEl = document.createElement('div'); nameEl.className = 'rcd-preset-name'; nameEl.textContent = b.name;
+        var descEl = document.createElement('div'); descEl.className = 'rcd-preset-desc'; descEl.textContent = b.desc;
+        var ptsEl = document.createElement('div'); ptsEl.className = 'rcd-preset-pts'; ptsEl.textContent = ptsStr;
+        card.appendChild(nameEl); card.appendChild(descEl); card.appendChild(ptsEl);
+        card.onclick = (function(bpts) { return function() { pts = bpts.slice(); render(); }; })(b.pts);
+        grid.appendChild(card);
+    });
+}
+
+buildRaceRows();
+buildClassCards();
+buildResults();
+buildPresets();
+render();
+</script>
+</body>
+</html>
