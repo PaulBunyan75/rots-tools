@@ -43,15 +43,15 @@ body { font-family: sans-serif; background: #f8f9fa; color: #202122; padding: 1.
 .rcd-res-name { font-size: 11px; color: #555; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
 .rcd-res-val { font-size: 24px; font-weight: 500; }
 .rcd-warn { font-size: 12px; color: #c0392b; text-align: center; margin-bottom: 8px; display: none; }
-.rcd-presets-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 1.5rem; }
+.rcd-preset-section-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #777; margin: 1rem 0 6px; font-weight: 500; border-top: 1px solid #eaecf0; padding-top: 1rem; }
+.rcd-preset-section-label:first-child { border-top: none; padding-top: 0; }
+.rcd-presets-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 0.5rem; }
 .rcd-preset-card { background: #fff; border: 1px solid #c8ccd1; border-radius: 6px; padding: 10px 12px; cursor: pointer; }
 .rcd-preset-card:hover { background: #f8f9fa; border-color: #a2a9b1; }
 .rcd-preset-name { font-size: 13px; font-weight: 500; color: #202122; }
 .rcd-preset-desc { font-size: 11px; color: #555; margin-top: 2px; }
 .rcd-preset-pts { font-size: 11px; color: #777; margin-top: 4px; font-family: monospace; }
-
-/* Available abilities section */
-.rcd-abilities { border-top: 1px solid #eaecf0; padding-top: 1.25rem; margin-top: 0.5rem; }
+.rcd-abilities { border-top: 1px solid #eaecf0; padding-top: 1.25rem; margin-top: 1rem; }
 .rcd-abilities-intro { font-size: 13px; color: #555; margin-bottom: 1rem; }
 .rcd-abilities-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
 .rcd-ability-col { border: 1px solid #c8ccd1; border-radius: 6px; overflow: hidden; }
@@ -63,11 +63,9 @@ body { font-family: sans-serif; background: #f8f9fa; color: #202122; padding: 1.
 .rcd-ability-name { font-weight: 400; }
 .rcd-ability-level { font-size: 11px; color: #777; white-space: nowrap; margin-left: 6px; }
 .rcd-ability-exclusive { font-size: 10px; background: #fff3cd; color: #856404; border-radius: 2px; padding: 1px 4px; margin-left: 4px; white-space: nowrap; }
-
 .rcd-footer { font-size: 11px; color: #999; text-align: center; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid #eaecf0; }
 .rcd-footer a { color: #3366cc; text-decoration: none; }
 .rcd-footer a:hover { text-decoration: underline; }
-
 @media (max-width: 520px) {
     .rcd-class-grid { grid-template-columns: 1fr; }
     .rcd-presets-grid { grid-template-columns: 1fr; }
@@ -109,8 +107,7 @@ body { font-family: sans-serif; background: #f8f9fa; color: #202122; padding: 1.
         <div class="rcd-abilities-grid" id="rcd-abilities-grid"></div>
     </div>
 
-    <div class="rcd-label">Recommended builds — click to load</div>
-    <div class="rcd-presets-grid" id="rcd-presets-grid"></div>
+    <div id="rcd-presets-container"></div>
 
     <div class="rcd-footer">
         Part of the <a href="https://rots.miraheze.org">Return of the Shadow Wiki</a> &mdash;
@@ -121,37 +118,87 @@ body { font-family: sans-serif; background: #f8f9fa; color: #202122; padding: 1.
 
 <script>
 var TOTAL = 150;
+var MIN_PTS = [0, 1, 1, 1, 2, 3, 4, 6, 8, 9, 12, 14, 16, 19, 22, 25,
+               29, 33, 36, 41, 45, 49, 54, 59, 64, 70, 76, 81, 88, 94,
+               100, 107, 114, 121, 129, 137, 144];
+
+function ptsToLevel(pts) {
+    if (pts <= 0) return 0;
+    var level = 0;
+    for (var i = 0; i < MIN_PTS.length; i++) {
+        if (pts >= MIN_PTS[i]) level = i;
+        else break;
+    }
+    return level;
+}
+
 var CLS = [
-    { key: 'war', name: 'Warrior', color: '#B85C1A', headerBg: '#B85C1A' },
-    { key: 'ran', name: 'Ranger',  color: '#2E7D4F', headerBg: '#2E7D4F' },
-    { key: 'mys', name: 'Mystic',  color: '#5B4BB5', headerBg: '#5B4BB5' },
-    { key: 'mag', name: 'Mage',    color: '#1A6EA8', headerBg: '#1A6EA8' }
+    { key: 'war', name: 'Warrior', color: '#B85C1A' },
+    { key: 'ran', name: 'Ranger',  color: '#2E7D4F' },
+    { key: 'mys', name: 'Mystic',  color: '#5B4BB5' },
+    { key: 'mag', name: 'Mage',    color: '#1A6EA8' }
 ];
 
-// Race definitions
-// faction: 'free' | 'dol' (Dol Guldur) | 'magus' (Servants of Magus)
 var RACES = [
-    { name: 'Human',      faction: 'free',  label: 'Free Peoples',          note: '', mods: {} },
-    { name: 'Wood Elf',   faction: 'free',  label: 'Free Peoples',          note: '', mods: {} },
-    { name: 'Hobbit',     faction: 'free',  label: 'Free Peoples',          note: '', mods: {} },
-    { name: 'Dwarf',      faction: 'free',  label: 'Free Peoples',          note: '', mods: {} },
-    { name: 'Beorning',   faction: 'free',  label: 'Free Peoples',          note: '', mods: {} },
-    { name: 'Uruk-Hai',   faction: 'dol',   label: 'Forces of Dol Guldur',  note: 'Uruk-Hai receive a flat -3 deduction to their effective Mage level.', mods: { magFlat: -3 } },
-    { name: 'Common Orc', faction: 'dol',   label: 'Forces of Dol Guldur',  note: 'Common Orcs can only utilize two thirds of their real class level values.', mods: { orc: true } },
-    { name: 'Olog-Hai',   faction: 'dol',   label: 'Forces of Dol Guldur',  note: '', mods: {} },
-    { name: 'Uruk-Lhuth', faction: 'magus', label: 'Servants of Magus',     note: '', mods: {} },
-    { name: 'Haradrim',   faction: 'magus', label: 'Servants of Magus',     note: '', mods: {} }
+    { name: 'Human',      faction: 'Free Peoples',          note: '', mods: {} },
+    { name: 'Wood Elf',   faction: 'Free Peoples',          note: '', mods: {} },
+    { name: 'Hobbit',     faction: 'Free Peoples',          note: '', mods: {} },
+    { name: 'Dwarf',      faction: 'Free Peoples',          note: '', mods: {} },
+    { name: 'Beorning',   faction: 'Free Peoples',          note: '', mods: {} },
+    { name: 'Uruk-Hai',   faction: 'Forces of Dol Guldur',  note: 'Uruk-Hai receive a flat -3 deduction to their effective Mage level.', mods: { magFlat: -3 } },
+    { name: 'Common Orc', faction: 'Forces of Dol Guldur',  note: 'Common Orcs can only utilize two thirds of their real class level values.', mods: { orc: true } },
+    { name: 'Olog-Hai',   faction: 'Forces of Dol Guldur',  note: 'Olog-Hai cannot learn Mage spells.', mods: { noMage: true } },
+    { name: 'Uruk-Lhuth', faction: 'Servants of Magus',     note: '', mods: {} },
+    { name: 'Haradrim',   faction: 'Servants of Magus',     note: '', mods: {} }
 ];
 
-// Ability definitions
-// races: array of race names that CAN use it. If empty = all races.
-// excludeRaces: array of race names that CANNOT use it.
-// exclusive: label shown if race-exclusive (e.g. 'Olog-Hai only')
-// cls: 'war' | 'ran' | 'mys' | 'mag'
-// lvl: minimum class level required
+var PRESET_GROUPS = [
+    {
+        label: 'Official class builds',
+        builds: [
+            { name: 'Warrior',     desc: 'Pure warrior path',            pts: [100, 25,  16,  9]   },
+            { name: 'Ranger',      desc: 'Pure ranger path',             pts: [25,  100, 9,   16]  },
+            { name: 'Mystic',      desc: 'Pure mystic path',             pts: [16,  9,   100, 25]  },
+            { name: 'Mage',        desc: 'Pure mage path',               pts: [9,   16,  25,  100] },
+            { name: 'Barbarian',   desc: 'Heavy warrior, minimal magic', pts: [121, 25,  4,   0]   },
+            { name: 'Healer',      desc: 'Mystic and mage support',      pts: [4,   0,   121, 25]  },
+            { name: 'Wizard',      desc: 'Mage focused hybrid',          pts: [4,   9,   16,  121] },
+            { name: 'Swashbuckler',desc: 'Warrior/ranger balance',       pts: [64,  64,  12,  9]   },
+            { name: 'Conjurer',    desc: 'Mystic/mage hybrid',           pts: [12,  9,   64,  64]  },
+            { name: 'Adventurer',  desc: 'Balanced across all four',     pts: [41,  36,  36,  36]  }
+        ]
+    },
+    {
+        label: 'Recommended builds',
+        builds: [
+            { name: 'Buffer',         desc: 'Warrior with ranger support',      pts: [100, 45,  4,   1]  },
+            { name: 'Explorer',       desc: 'Warrior/mystic adventurer',        pts: [81,  22,  45,  2]  },
+            { name: 'PKiller',        desc: 'Mystic-heavy PvP build',           pts: [49,  16,  81,  4]  },
+            { name: 'Regen Warrior',  desc: 'Warrior with mystic regeneration', pts: [100, 25,  25,  0]  },
+            { name: 'Sanc Ranger',    desc: 'Ranger with mystic sanctuary',     pts: [25,  94,  29,  2]  },
+            { name: 'Supporter',      desc: 'Mystic/mage support build',        pts: [6,   4,   64,  76] }
+        ]
+    }
+];
+
+var pts = [0, 0, 0, 0];
+var raceIdx = 0;
+
+function calcLevel(p, key) {
+    if (p <= 0) return 0;
+    var raw = ptsToLevel(p);
+    var m = RACES[raceIdx].mods;
+    if (m.noMage && key === 'mag') return 0;
+    if (m.orc) raw = Math.floor(raw * 2 / 3);
+    if (key === 'mag' && m.magFlat) raw = Math.max(0, raw + m.magFlat);
+    return raw;
+}
+
+function used() { return pts.reduce(function(a,b){ return a+b; }, 0); }
+function setPts(i, v) { pts[i] = Math.max(0, Math.min(150, parseInt(v) || 0)); render(); }
+function resetAll() { pts = [0, 0, 0, 0]; render(); }
 
 var ABILITIES = [
-    // === WARRIOR SKILLS (available to all unless noted) ===
     { name: 'Axes',           cls: 'war', lvl: 0  },
     { name: 'Concussion',     cls: 'war', lvl: 0  },
     { name: 'Parry',          cls: 'war', lvl: 0  },
@@ -166,21 +213,17 @@ var ABILITIES = [
     { name: 'Bash',           cls: 'war', lvl: 5  },
     { name: 'Berserk',        cls: 'war', lvl: 7  },
     { name: 'Find Weakness',  cls: 'war', lvl: 20 },
-    // Olog-Hai exclusive warrior skills
     { name: 'Natural Attacks', cls: 'war', lvl: 1,  races: ['Olog-Hai'], exclusive: 'Olog-Hai only' },
     { name: 'Overrun',         cls: 'war', lvl: 15, races: ['Olog-Hai'], exclusive: 'Olog-Hai only' },
     { name: 'Smash',           cls: 'war', lvl: 20, races: ['Olog-Hai'], exclusive: 'Olog-Hai only' },
     { name: 'Cleave',          cls: 'war', lvl: 25, races: ['Olog-Hai'], exclusive: 'Olog-Hai only' },
     { name: 'Stomp',           cls: 'war', lvl: 27, races: ['Olog-Hai'], exclusive: 'Olog-Hai only' },
     { name: 'Frenzy',          cls: 'war', lvl: 30, races: ['Olog-Hai'], exclusive: 'Olog-Hai only' },
-    // Beorning exclusive warrior skills
     { name: 'Natural Attacks', cls: 'war', lvl: 1,  races: ['Beorning'], exclusive: 'Beorning only' },
     { name: 'Swipe',           cls: 'war', lvl: 1,  races: ['Beorning'], exclusive: 'Beorning only' },
     { name: 'Bite',            cls: 'war', lvl: 9,  races: ['Beorning'], exclusive: 'Beorning only' },
     { name: 'Maul',            cls: 'war', lvl: 12, races: ['Beorning'], exclusive: 'Beorning only' },
     { name: 'Rend',            cls: 'war', lvl: 21, races: ['Beorning'], exclusive: 'Beorning only' },
-
-    // === RANGER SKILLS (available to all unless noted) ===
     { name: 'Ride',         cls: 'ran', lvl: 0  },
     { name: 'Search',       cls: 'ran', lvl: 0  },
     { name: 'Track',        cls: 'ran', lvl: 0  },
@@ -201,71 +244,60 @@ var ABILITIES = [
     { name: 'Animals',      cls: 'ran', lvl: 10 },
     { name: 'Accuracy',     cls: 'ran', lvl: 15 },
     { name: 'Riposte',      cls: 'ran', lvl: 20 },
-    // Haradrim exclusive ranger skills
     { name: 'Mark',       cls: 'ran', lvl: 15, races: ['Haradrim'], exclusive: 'Haradrim only' },
     { name: 'Wind Blast', cls: 'ran', lvl: 24, races: ['Haradrim'], exclusive: 'Haradrim only' },
     { name: 'Blind',      cls: 'ran', lvl: 27, races: ['Haradrim'], exclusive: 'Haradrim only' },
     { name: 'Bend Time',  cls: 'ran', lvl: 30, races: ['Haradrim'], exclusive: 'Haradrim only' },
-
-    // === MYSTIC POWERS (all races unless noted) ===
-    { name: 'Curse',              cls: 'mys', lvl: 1  },
-    { name: 'Detect Hidden',      cls: 'mys', lvl: 1  },
-    { name: 'Detect Magic',       cls: 'mys', lvl: 1  },
-    { name: 'Revive',             cls: 'mys', lvl: 1  },
-    { name: 'Evasion',            cls: 'mys', lvl: 2  },
-    { name: 'Hallucinate',        cls: 'mys', lvl: 3  },
-    { name: 'Resist Poison',      cls: 'mys', lvl: 3  },
-    { name: 'Curing Saturation',  cls: 'mys', lvl: 4  },
-    { name: 'Haze',               cls: 'mys', lvl: 5  },
-    { name: 'Insight',            cls: 'mys', lvl: 6  },
-    { name: 'Pragmatism',         cls: 'mys', lvl: 6  },
-    { name: 'Restlessness',       cls: 'mys', lvl: 6  },
-    { name: 'Remove Poison',      cls: 'mys', lvl: 8  },
-    { name: 'Resist Magic',       cls: 'mys', lvl: 8  },
-    { name: 'Slow Digestion',     cls: 'mys', lvl: 11 },
-    { name: 'Vitality',           cls: 'mys', lvl: 11 },
-    { name: 'Fear',               cls: 'mys', lvl: 12 },
-    { name: 'Dispel Regen',       cls: 'mys', lvl: 13 },
-    { name: 'Divination',         cls: 'mys', lvl: 13 },
-    { name: 'Poison',             cls: 'mys', lvl: 14 },
-    { name: 'Regeneration',       cls: 'mys', lvl: 15 },
-    { name: 'Terror',             cls: 'mys', lvl: 18 },
-    { name: 'Enchant Weapon',     cls: 'mys', lvl: 20 },
-    { name: 'Death Ward',         cls: 'mys', lvl: 20 },
-    { name: 'Guardian',           cls: 'mys', lvl: 27 },
-    // Good races only
+    { name: 'Curse',             cls: 'mys', lvl: 1  },
+    { name: 'Detect Hidden',     cls: 'mys', lvl: 1  },
+    { name: 'Detect Magic',      cls: 'mys', lvl: 1  },
+    { name: 'Revive',            cls: 'mys', lvl: 1  },
+    { name: 'Evasion',           cls: 'mys', lvl: 2  },
+    { name: 'Hallucinate',       cls: 'mys', lvl: 3  },
+    { name: 'Resist Poison',     cls: 'mys', lvl: 3  },
+    { name: 'Curing Saturation', cls: 'mys', lvl: 4  },
+    { name: 'Haze',              cls: 'mys', lvl: 5  },
+    { name: 'Insight',           cls: 'mys', lvl: 6  },
+    { name: 'Pragmatism',        cls: 'mys', lvl: 6  },
+    { name: 'Restlessness',      cls: 'mys', lvl: 6  },
+    { name: 'Remove Poison',     cls: 'mys', lvl: 8  },
+    { name: 'Resist Magic',      cls: 'mys', lvl: 8  },
+    { name: 'Slow Digestion',    cls: 'mys', lvl: 11 },
+    { name: 'Vitality',          cls: 'mys', lvl: 11 },
+    { name: 'Fear',              cls: 'mys', lvl: 12 },
+    { name: 'Dispel Regen',      cls: 'mys', lvl: 13 },
+    { name: 'Divination',        cls: 'mys', lvl: 13 },
+    { name: 'Poison',            cls: 'mys', lvl: 14 },
+    { name: 'Regeneration',      cls: 'mys', lvl: 15 },
+    { name: 'Terror',            cls: 'mys', lvl: 18 },
+    { name: 'Enchant Weapon',    cls: 'mys', lvl: 20 },
+    { name: 'Death Ward',        cls: 'mys', lvl: 20 },
+    { name: 'Guardian',          cls: 'mys', lvl: 27 },
+    { name: 'Sanctuary',   cls: 'mys', lvl: 16, races: ['Human','Wood Elf','Hobbit','Dwarf','Beorning'], exclusive: 'Free Peoples only' },
     { name: 'Infravision',  cls: 'mys', lvl: 17, races: ['Human','Wood Elf','Hobbit','Dwarf','Beorning'], exclusive: 'Free Peoples only' },
-    { name: 'Sanctuary',    cls: 'mys', lvl: 16, races: ['Human','Wood Elf','Hobbit','Dwarf','Beorning'], exclusive: 'Free Peoples only' },
-    // Evil races only
-    { name: 'Mind Block', cls: 'mys', lvl: 3, races: ['Uruk-Hai','Common Orc','Olog-Hai','Uruk-Lhuth','Haradrim'], exclusive: 'Shadow only' },
-
-    // === MAGE SPELLS ===
-    // All races
-    { name: 'Magic Missile',   cls: 'mag', lvl: 0  },
-    { name: 'Locate Living',   cls: 'mag', lvl: 2  },
-    { name: 'Shield',          cls: 'mag', lvl: 2  },
-    { name: 'Cure Self',       cls: 'mag', lvl: 3  },
-    { name: 'Chill Ray',       cls: 'mag', lvl: 4  },
-    { name: 'Blink',           cls: 'mag', lvl: 5  },
-    { name: 'Reveal Life',     cls: 'mag', lvl: 5  },
-    { name: 'Flash',           cls: 'mag', lvl: 6  },
-    { name: 'Vitalize Self',   cls: 'mag', lvl: 9  },
-    { name: 'Cone of Cold',    cls: 'mag', lvl: 14 },
-    { name: 'Summon',          cls: 'mag', lvl: 17 },
-    { name: 'Identify',        cls: 'mag', lvl: 18 },
-    { name: 'Earthquake',      cls: 'mag', lvl: 20 },
-    { name: 'Relocate',        cls: 'mag', lvl: 24 },
-    // Good (Free Peoples) races only
+    { name: 'Mind Block',  cls: 'mys', lvl: 3,  races: ['Uruk-Hai','Common Orc','Olog-Hai','Uruk-Lhuth','Haradrim'], exclusive: 'Shadow only' },
+    { name: 'Magic Missile',  cls: 'mag', lvl: 0  },
+    { name: 'Locate Living',  cls: 'mag', lvl: 2  },
+    { name: 'Shield',         cls: 'mag', lvl: 2  },
+    { name: 'Cure Self',      cls: 'mag', lvl: 3  },
+    { name: 'Chill Ray',      cls: 'mag', lvl: 4  },
+    { name: 'Blink',          cls: 'mag', lvl: 5  },
+    { name: 'Reveal Life',    cls: 'mag', lvl: 5  },
+    { name: 'Flash',          cls: 'mag', lvl: 6  },
+    { name: 'Vitalize Self',  cls: 'mag', lvl: 9  },
+    { name: 'Cone of Cold',   cls: 'mag', lvl: 14 },
+    { name: 'Summon',         cls: 'mag', lvl: 17 },
+    { name: 'Identify',       cls: 'mag', lvl: 18 },
+    { name: 'Earthquake',     cls: 'mag', lvl: 20 },
+    { name: 'Relocate',       cls: 'mag', lvl: 24 },
     { name: 'Create Light',     cls: 'mag', lvl: 1,  races: ['Human','Wood Elf','Hobbit','Dwarf','Beorning'], exclusive: 'Free Peoples only' },
     { name: 'Detect Evil',      cls: 'mag', lvl: 3,  races: ['Human','Wood Elf','Hobbit','Dwarf','Beorning'], exclusive: 'Free Peoples only' },
     { name: 'Lightning Bolt',   cls: 'mag', lvl: 7,  races: ['Human','Wood Elf','Hobbit','Dwarf','Beorning'], exclusive: 'Free Peoples only' },
     { name: 'Firebolt',         cls: 'mag', lvl: 11, races: ['Human','Wood Elf','Hobbit','Dwarf','Beorning'], exclusive: 'Free Peoples only' },
     { name: 'Lightning Strike', cls: 'mag', lvl: 19, races: ['Human','Wood Elf','Hobbit','Dwarf','Beorning'], exclusive: 'Free Peoples only' },
     { name: 'Fireball',         cls: 'mag', lvl: 21, races: ['Human','Wood Elf','Hobbit','Dwarf','Beorning'], exclusive: 'Free Peoples only' },
-    // Uruk-Hai only
-    { name: 'Dark Bolt',       cls: 'mag', lvl: 9,  races: ['Uruk-Hai'], exclusive: 'Uruk-Hai only' },
-    { name: 'Searing Darkness',cls: 'mag', lvl: 21, races: ['Uruk-Hai'], exclusive: 'Uruk-Hai only' },
-    // Uruk-Lhuth specific
+    { name: 'Dark Bolt',        cls: 'mag', lvl: 9,  races: ['Uruk-Hai'], exclusive: 'Uruk-Hai only' },
+    { name: 'Searing Darkness', cls: 'mag', lvl: 21, races: ['Uruk-Hai'], exclusive: 'Uruk-Hai only' },
     { name: 'Word of Pain',      cls: 'mag', lvl: 0,  races: ['Uruk-Lhuth'], exclusive: 'Uruk-Lhuth only' },
     { name: 'Leach',             cls: 'mag', lvl: 4,  races: ['Uruk-Lhuth'], exclusive: 'Uruk-Lhuth only' },
     { name: 'Word of Sight',     cls: 'mag', lvl: 5,  races: ['Uruk-Lhuth'], exclusive: 'Uruk-Lhuth only' },
@@ -276,48 +308,15 @@ var ABILITIES = [
     { name: 'Spear of Darkness', cls: 'mag', lvl: 21, races: ['Uruk-Lhuth'], exclusive: 'Uruk-Lhuth only' }
 ];
 
-var PRESETS = [
-    { name: 'Pure Warrior',   desc: 'Maximum melee power',        pts: [150, 0,   0,   0]   },
-    { name: 'Pure Ranger',    desc: 'Full stealth and archery',    pts: [0,   150, 0,   0]   },
-    { name: 'Pure Mystic',    desc: 'Full spirit powers',          pts: [0,   0,   150, 0]   },
-    { name: 'Pure Mage',      desc: 'Maximum spellpower',          pts: [0,   0,   0,   150] },
-    { name: 'Warrior/Ranger', desc: 'Fighter with scout skills',   pts: [75,  75,  0,   0]   },
-    { name: 'Warrior/Mystic', desc: 'Fighter with spirit powers',  pts: [75,  0,   75,  0]   },
-    { name: 'Battle Mage',    desc: 'Mage with warrior backup',    pts: [60,  0,   0,   90]  },
-    { name: 'Balanced',       desc: 'Even spread across all four', pts: [38,  38,  37,  37]  }
-];
-
-var pts = [0, 0, 0, 0];
-var raceIdx = 0;
-
-function calcLevel(p, key) {
-    if (p <= 0) return 0;
-    var raw = Math.round(2.934 * Math.sqrt(p) + 0.066);
-    var m = RACES[raceIdx].mods;
-    if (m.orc) raw = Math.floor(raw * 2 / 3);
-    if (key === 'mag' && m.magFlat) raw = Math.max(0, raw + m.magFlat);
-    return raw;
-}
-
-function used() { return pts.reduce(function(a,b){ return a+b; }, 0); }
-
-function setPts(i, v) {
-    pts[i] = Math.max(0, Math.min(150, parseInt(v) || 0));
-    render();
-}
-
-function resetAll() {
-    pts = [0, 0, 0, 0];
-    render();
-}
-
 function isAbilityAvailable(ability) {
     var race = RACES[raceIdx];
-    var clsIdx = CLS.findIndex(function(c){ return c.key === ability.cls; });
+    var clsIdx = -1;
+    for (var i = 0; i < CLS.length; i++) { if (CLS[i].key === ability.cls) { clsIdx = i; break; } }
     var effLevel = calcLevel(pts[clsIdx], ability.cls);
     if (effLevel < ability.lvl) return false;
     if (ability.races && ability.races.length > 0) {
-        return ability.races.indexOf(race.name) !== -1;
+        for (var j = 0; j < ability.races.length; j++) { if (ability.races[j] === race.name) return true; }
+        return false;
     }
     return true;
 }
@@ -325,76 +324,35 @@ function isAbilityAvailable(ability) {
 function renderAbilities() {
     var grid = document.getElementById('rcd-abilities-grid');
     var intro = document.getElementById('rcd-abilities-intro');
-    var totalUsed = used();
-    
-    if (totalUsed === 0) {
-        intro.style.display = 'block';
-        grid.innerHTML = '';
-        return;
-    }
+    if (used() === 0) { intro.style.display = 'block'; grid.innerHTML = ''; return; }
     intro.style.display = 'none';
     grid.innerHTML = '';
-
     CLS.forEach(function(c, i) {
         var effLevel = calcLevel(pts[i], c.key);
         if (effLevel === 0) return;
-
-        var available = ABILITIES.filter(function(a) {
-            return a.cls === c.key && isAbilityAvailable(a);
-        }).sort(function(a,b){ return a.lvl - b.lvl; });
-
-        var col = document.createElement('div');
-        col.className = 'rcd-ability-col';
-
-        var header = document.createElement('div');
-        header.className = 'rcd-ability-col-header';
+        var available = ABILITIES.filter(function(a) { return a.cls === c.key && isAbilityAvailable(a); });
+        available.sort(function(a,b){ return a.lvl - b.lvl; });
+        var col = document.createElement('div'); col.className = 'rcd-ability-col';
+        var header = document.createElement('div'); header.className = 'rcd-ability-col-header';
         header.style.background = c.color;
         header.textContent = c.name + ' (Level ' + effLevel + ')';
         col.appendChild(header);
-
-        var body = document.createElement('div');
-        body.className = 'rcd-ability-col-body';
-
+        var body = document.createElement('div'); body.className = 'rcd-ability-col-body';
         if (available.length === 0) {
-            var empty = document.createElement('div');
-            empty.className = 'rcd-ability-empty';
-            empty.textContent = 'No abilities available for this race';
-            body.appendChild(empty);
+            var empty = document.createElement('div'); empty.className = 'rcd-ability-empty';
+            empty.textContent = 'No abilities available for this race'; body.appendChild(empty);
         } else {
             available.forEach(function(a) {
-                var item = document.createElement('div');
-                item.className = 'rcd-ability-item';
+                var item = document.createElement('div'); item.className = 'rcd-ability-item';
                 item.style.background = a.lvl === 0 ? 'transparent' : '#f8f9fa';
-
-                var nameEl = document.createElement('span');
-                nameEl.className = 'rcd-ability-name';
-                nameEl.textContent = a.name;
-
-                var right = document.createElement('span');
-                right.style.display = 'flex';
-                right.style.alignItems = 'center';
-                right.style.gap = '4px';
-
-                if (a.exclusive) {
-                    var badge = document.createElement('span');
-                    badge.className = 'rcd-ability-exclusive';
-                    badge.textContent = a.exclusive;
-                    right.appendChild(badge);
-                }
-
-                var lvlEl = document.createElement('span');
-                lvlEl.className = 'rcd-ability-level';
-                lvlEl.textContent = 'lvl ' + a.lvl;
-                right.appendChild(lvlEl);
-
-                item.appendChild(nameEl);
-                item.appendChild(right);
-                body.appendChild(item);
+                var nameEl = document.createElement('span'); nameEl.className = 'rcd-ability-name'; nameEl.textContent = a.name;
+                var right = document.createElement('span'); right.style.cssText = 'display:flex;align-items:center;gap:4px;';
+                if (a.exclusive) { var badge = document.createElement('span'); badge.className = 'rcd-ability-exclusive'; badge.textContent = a.exclusive; right.appendChild(badge); }
+                var lvlEl = document.createElement('span'); lvlEl.className = 'rcd-ability-level'; lvlEl.textContent = 'lvl ' + a.lvl; right.appendChild(lvlEl);
+                item.appendChild(nameEl); item.appendChild(right); body.appendChild(item);
             });
         }
-
-        col.appendChild(body);
-        grid.appendChild(col);
+        col.appendChild(body); grid.appendChild(col);
     });
 }
 
@@ -403,47 +361,31 @@ function render() {
     var ptsEl = document.getElementById('rcd-pts');
     ptsEl.textContent = rem;
     ptsEl.className = 'rcd-pts-num' + (rem < 0 ? ' over' : '');
-
     var fill = document.getElementById('rcd-bar-fill');
     fill.style.width = Math.min(100, (used()/TOTAL)*100) + '%';
     fill.style.background = rem < 0 ? '#c0392b' : rem === 0 ? '#2E7D4F' : '#aaa';
-
     CLS.forEach(function(c, i) {
-        var inp = document.getElementById('rcd-inp-' + c.key);
-        if (inp) inp.value = pts[i];
-        var sl = document.getElementById('rcd-sl-' + c.key);
-        if (sl) sl.value = pts[i];
-        var lvl = document.getElementById('rcd-lvl-' + c.key);
-        if (lvl) lvl.textContent = calcLevel(pts[i], c.key);
-        var rlvl = document.getElementById('rcd-rlvl-' + c.key);
-        if (rlvl) rlvl.textContent = calcLevel(pts[i], c.key);
+        var inp = document.getElementById('rcd-inp-' + c.key); if (inp) inp.value = pts[i];
+        var sl = document.getElementById('rcd-sl-' + c.key); if (sl) sl.value = pts[i];
+        var lvl = document.getElementById('rcd-lvl-' + c.key); if (lvl) lvl.textContent = calcLevel(pts[i], c.key);
+        var rlvl = document.getElementById('rcd-rlvl-' + c.key); if (rlvl) rlvl.textContent = calcLevel(pts[i], c.key);
     });
-
     var warn = document.getElementById('rcd-warn');
     if (rem < 0) { warn.style.display = 'block'; warn.textContent = 'Over budget by ' + Math.abs(rem) + ' points — reduce allocations.'; }
     else { warn.style.display = 'none'; }
-
-    var note = document.getElementById('rcd-race-note');
-    if (note) note.textContent = RACES[raceIdx].note;
-
+    var note = document.getElementById('rcd-race-note'); if (note) note.textContent = RACES[raceIdx].note;
     renderAbilities();
 }
 
 function buildRaceRows() {
-    var container = document.getElementById('rcd-race-container');
-    container.innerHTML = '';
-    var factions = [];
-    var seen = {};
-    RACES.forEach(function(r) { if (!seen[r.label]) { factions.push(r.label); seen[r.label] = true; } });
+    var container = document.getElementById('rcd-race-container'); container.innerHTML = '';
+    var factions = []; var seen = {};
+    RACES.forEach(function(r) { if (!seen[r.faction]) { factions.push(r.faction); seen[r.faction] = true; } });
     factions.forEach(function(f) {
-        var row = document.createElement('div');
-        row.className = 'rcd-faction-row';
-        var tag = document.createElement('span');
-        tag.className = 'rcd-faction-tag';
-        tag.textContent = f;
-        row.appendChild(tag);
+        var row = document.createElement('div'); row.className = 'rcd-faction-row';
+        var tag = document.createElement('span'); tag.className = 'rcd-faction-tag'; tag.textContent = f; row.appendChild(tag);
         RACES.forEach(function(r, i) {
-            if (r.label !== f) return;
+            if (r.faction !== f) return;
             var btn = document.createElement('button');
             btn.className = 'rcd-race-btn' + (i === raceIdx ? ' active' : '');
             btn.textContent = r.name;
@@ -455,105 +397,61 @@ function buildRaceRows() {
 }
 
 function buildClassCards() {
-    var grid = document.getElementById('rcd-class-grid');
-    grid.innerHTML = '';
+    var grid = document.getElementById('rcd-class-grid'); grid.innerHTML = '';
     CLS.forEach(function(c, i) {
-        var card = document.createElement('div');
-        card.className = 'rcd-class-card';
-        var head = document.createElement('div');
-        head.className = 'rcd-class-head';
-        var nameEl = document.createElement('div');
-        nameEl.className = 'rcd-class-name';
-        nameEl.textContent = c.name;
-        var lvlWrap = document.createElement('div');
-        lvlWrap.className = 'rcd-lvl-wrap';
-        var lvlEl = document.createElement('div');
-        lvlEl.className = 'rcd-lvl';
-        lvlEl.id = 'rcd-lvl-' + c.key;
-        lvlEl.style.color = c.color;
-        lvlEl.textContent = '0';
-        var lvlSub = document.createElement('div');
-        lvlSub.className = 'rcd-lvl-sub';
-        lvlSub.textContent = 'level';
-        lvlWrap.appendChild(lvlEl);
-        lvlWrap.appendChild(lvlSub);
-        head.appendChild(nameEl);
-        head.appendChild(lvlWrap);
-        card.appendChild(head);
-        var ctrlRow = document.createElement('div');
-        ctrlRow.className = 'rcd-ctrl-row';
-        var btnMinus = document.createElement('button');
-        btnMinus.className = 'rcd-ctrl-btn';
-        btnMinus.textContent = '−';
+        var card = document.createElement('div'); card.className = 'rcd-class-card';
+        var head = document.createElement('div'); head.className = 'rcd-class-head';
+        var nameEl = document.createElement('div'); nameEl.className = 'rcd-class-name'; nameEl.textContent = c.name;
+        var lvlWrap = document.createElement('div'); lvlWrap.className = 'rcd-lvl-wrap';
+        var lvlEl = document.createElement('div'); lvlEl.className = 'rcd-lvl'; lvlEl.id = 'rcd-lvl-' + c.key; lvlEl.style.color = c.color; lvlEl.textContent = '0';
+        var lvlSub = document.createElement('div'); lvlSub.className = 'rcd-lvl-sub'; lvlSub.textContent = 'level';
+        lvlWrap.appendChild(lvlEl); lvlWrap.appendChild(lvlSub); head.appendChild(nameEl); head.appendChild(lvlWrap); card.appendChild(head);
+        var ctrlRow = document.createElement('div'); ctrlRow.className = 'rcd-ctrl-row';
+        var btnMinus = document.createElement('button'); btnMinus.className = 'rcd-ctrl-btn'; btnMinus.textContent = '−';
         btnMinus.onclick = (function(idx) { return function() { setPts(idx, pts[idx]-5); }; })(i);
-        var inp = document.createElement('input');
-        inp.type = 'number';
-        inp.className = 'rcd-pts-inp';
-        inp.id = 'rcd-inp-' + c.key;
+        var inp = document.createElement('input'); inp.type = 'number'; inp.className = 'rcd-pts-inp'; inp.id = 'rcd-inp-' + c.key;
         inp.value = 0; inp.min = 0; inp.max = 150;
-        inp.oninput = (function(idx) { return function() { setPts(idx, this.value); }; })(i);
-        inp.onchange = inp.oninput;
-        var btnPlus = document.createElement('button');
-        btnPlus.className = 'rcd-ctrl-btn';
-        btnPlus.textContent = '+';
+        inp.oninput = (function(idx) { return function() { setPts(idx, this.value); }; })(i); inp.onchange = inp.oninput;
+        var btnPlus = document.createElement('button'); btnPlus.className = 'rcd-ctrl-btn'; btnPlus.textContent = '+';
         btnPlus.onclick = (function(idx) { return function() { setPts(idx, pts[idx]+5); }; })(i);
-        ctrlRow.appendChild(btnMinus);
-        ctrlRow.appendChild(inp);
-        ctrlRow.appendChild(btnPlus);
-        card.appendChild(ctrlRow);
-        var slider = document.createElement('input');
-        slider.type = 'range';
-        slider.className = 'rcd-slider';
-        slider.id = 'rcd-sl-' + c.key;
-        slider.min = 0; slider.max = 150; slider.step = 1; slider.value = 0;
+        ctrlRow.appendChild(btnMinus); ctrlRow.appendChild(inp); ctrlRow.appendChild(btnPlus); card.appendChild(ctrlRow);
+        var slider = document.createElement('input'); slider.type = 'range'; slider.className = 'rcd-slider';
+        slider.id = 'rcd-sl-' + c.key; slider.min = 0; slider.max = 150; slider.step = 1; slider.value = 0;
         slider.oninput = (function(idx) { return function() { setPts(idx, this.value); }; })(i);
-        card.appendChild(slider);
-        grid.appendChild(card);
+        card.appendChild(slider); grid.appendChild(card);
     });
 }
 
 function buildResults() {
-    var bar = document.getElementById('rcd-results-bar');
-    bar.innerHTML = '';
+    var bar = document.getElementById('rcd-results-bar'); bar.innerHTML = '';
     CLS.forEach(function(c) {
-        var item = document.createElement('div');
-        item.className = 'rcd-res-item';
-        var name = document.createElement('div');
-        name.className = 'rcd-res-name';
-        name.textContent = c.name;
-        var val = document.createElement('div');
-        val.className = 'rcd-res-val';
-        val.id = 'rcd-rlvl-' + c.key;
-        val.style.color = c.color;
-        val.textContent = '0';
-        item.appendChild(name);
-        item.appendChild(val);
-        bar.appendChild(item);
+        var item = document.createElement('div'); item.className = 'rcd-res-item';
+        var name = document.createElement('div'); name.className = 'rcd-res-name'; name.textContent = c.name;
+        var val = document.createElement('div'); val.className = 'rcd-res-val'; val.id = 'rcd-rlvl-' + c.key; val.style.color = c.color; val.textContent = '0';
+        item.appendChild(name); item.appendChild(val); bar.appendChild(item);
     });
 }
 
 function buildPresets() {
-    var grid = document.getElementById('rcd-presets-grid');
-    grid.innerHTML = '';
-    PRESETS.forEach(function(b) {
-        var card = document.createElement('div');
-        card.className = 'rcd-preset-card';
-        var ptsStr = b.pts.map(function(p,i){ return p>0 ? CLS[i].name.slice(0,3)+' '+p : null; }).filter(Boolean).join(' / ');
-        var nameEl = document.createElement('div'); nameEl.className = 'rcd-preset-name'; nameEl.textContent = b.name;
-        var descEl = document.createElement('div'); descEl.className = 'rcd-preset-desc'; descEl.textContent = b.desc;
-        var ptsEl = document.createElement('div'); ptsEl.className = 'rcd-preset-pts'; ptsEl.textContent = ptsStr;
-        card.appendChild(nameEl); card.appendChild(descEl); card.appendChild(ptsEl);
-        card.onclick = (function(bpts) { return function() { pts = bpts.slice(); render(); }; })(b.pts);
-        grid.appendChild(card);
+    var container = document.getElementById('rcd-presets-container'); container.innerHTML = '';
+    var topLabel = document.createElement('div'); topLabel.className = 'rcd-label'; topLabel.style.marginTop = '1.25rem';
+    topLabel.textContent = 'Preset builds — click to load'; container.appendChild(topLabel);
+    PRESET_GROUPS.forEach(function(group) {
+        var sectionLabel = document.createElement('div'); sectionLabel.className = 'rcd-preset-section-label';
+        sectionLabel.textContent = group.label; container.appendChild(sectionLabel);
+        var grid = document.createElement('div'); grid.className = 'rcd-presets-grid';
+        group.builds.forEach(function(b) {
+            var card = document.createElement('div'); card.className = 'rcd-preset-card';
+            var ptsStr = b.pts.map(function(p,i){ return p>0 ? CLS[i].name.slice(0,3)+' '+p : null; }).filter(Boolean).join(' / ');
+            var nameEl = document.createElement('div'); nameEl.className = 'rcd-preset-name'; nameEl.textContent = b.name;
+            var descEl = document.createElement('div'); descEl.className = 'rcd-preset-desc'; descEl.textContent = b.desc;
+            var ptsEl = document.createElement('div'); ptsEl.className = 'rcd-preset-pts'; ptsEl.textContent = ptsStr;
+            card.appendChild(nameEl); card.appendChild(descEl); card.appendChild(ptsEl);
+            card.onclick = (function(bpts) { return function() { pts = bpts.slice(); render(); }; })(b.pts);
+            grid.appendChild(card);
+        });
+        container.appendChild(grid);
     });
-}
-
-// polyfill findIndex for older browsers
-if (!Array.prototype.findIndex) {
-    Array.prototype.findIndex = function(fn) {
-        for (var i = 0; i < this.length; i++) { if (fn(this[i], i)) return i; }
-        return -1;
-    };
 }
 
 buildRaceRows();
